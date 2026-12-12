@@ -444,7 +444,7 @@ app.get("/api/weather", requireOwner, async (c) => {
 app.get("/api/links", requireOwner, (c) => c.json(store.listLinks().map(linkView)));
 
 app.post("/api/links", requireOwner, async (c) => {
-  const body = await c.req.json().catch(() => null);
+  const body = await c.req.json<any>().catch(() => null);
   const slots: Slot[] = Array.isArray(body?.slots)
     ? body.slots
         .filter((s: Slot) => isIso(s?.start) && isIso(s?.end) && Date.parse(s.end) > Date.parse(s.start))
@@ -545,7 +545,7 @@ function todoPatch(body: any): TodoPatch | null {
 app.get("/api/board", requireOwner, (c) => c.json({ columns: store.listColumns(), todos: store.listTodos() }));
 
 app.post("/api/board/columns", requireOwner, async (c) => {
-  const body = await c.req.json().catch(() => null);
+  const body = await c.req.json<any>().catch(() => null);
   const name = text(body?.name, 100)?.trim();
   if (!name || !isPosition(body?.position) || store.listColumns().length >= 50) return c.json({ error: "Invalid column" }, 400);
   const column: TodoColumn = { id: newId(), name, position: body.position };
@@ -556,7 +556,7 @@ app.post("/api/board/columns", requireOwner, async (c) => {
 app.patch("/api/board/columns/:id", requireOwner, async (c) => {
   const id = (c.req.param("id") ?? "");
   if (!store.getColumn(id)) return c.json({ error: "Not found" }, 404);
-  const body = await c.req.json().catch(() => null);
+  const body = await c.req.json<any>().catch(() => null);
   const name = body && "name" in body ? text(body.name, 100)?.trim() : undefined;
   if (body && "name" in body && !name) return c.json({ error: "Invalid column" }, 400);
   if (body && "position" in body && !isPosition(body.position)) return c.json({ error: "Invalid column" }, 400);
@@ -570,7 +570,7 @@ app.delete("/api/board/columns/:id", requireOwner, (c) => {
 });
 
 app.post("/api/board/todos", requireOwner, async (c) => {
-  const body = await c.req.json().catch(() => null);
+  const body = await c.req.json<any>().catch(() => null);
   const patch = body ? todoPatch(body) : null;
   if (!patch || !patch.columnId || !patch.title || patch.position === undefined || store.listTodos().length >= 5000) {
     return c.json({ error: "Invalid task" }, 400);
@@ -598,7 +598,7 @@ app.post("/api/board/todos", requireOwner, async (c) => {
 app.patch("/api/board/todos/:id", requireOwner, async (c) => {
   const id = (c.req.param("id") ?? "");
   if (!store.getTodo(id)) return c.json({ error: "Not found" }, 404);
-  const body = await c.req.json().catch(() => null);
+  const body = await c.req.json<any>().catch(() => null);
   const patch = body ? todoPatch(body) : null;
   if (!patch) return c.json({ error: "Invalid task" }, 400);
   if (patch.dueDate === null) patch.dueTime = null; // No time without a day.
@@ -633,7 +633,7 @@ app.post("/api/public/links/:id/book", async (c) => {
   const link = store.getLink((c.req.param("id") ?? ""));
   if (!link) return c.json({ error: "Not found" }, 404);
 
-  const body = await c.req.json().catch(() => null);
+  const body = await c.req.json<any>().catch(() => null);
   const name = typeof body?.name === "string" ? body.name.trim().slice(0, 100) : "";
   const note = typeof body?.note === "string" ? body.note.trim().slice(0, 1000) : "";
   if (!name || !isEmail(body?.email) || !isIso(body?.start)) return c.json({ error: "Invalid booking" }, 400);
