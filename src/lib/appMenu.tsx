@@ -3,7 +3,7 @@
 
 import type { AppMenuEntry } from "../components/ContextMenu";
 import { CalendarIcon, ClipboardPaste, Compose, Copy, External, LinkIcon, Repeat, Scissors } from "../components/icons";
-import type { StringKey } from "./i18n";
+import type { AnyKey as StringKey } from "./i18n";
 import { openExternal } from "./open";
 
 interface Context {

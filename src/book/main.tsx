@@ -2,7 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import ReactDOM from "react-dom/client";
-import "../styles.css";
+import "@paulbayfield/ui/styles.css";
+import "../calendar.css";
 import "./book.css";
 
 interface PublicLink {

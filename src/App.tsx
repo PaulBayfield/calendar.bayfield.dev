@@ -27,20 +27,20 @@ import { dueAt, eventKeyOf, useBoard, type Todo } from "./lib/board";
 import { TodoBoard } from "./components/TodoBoard";
 import { TaskPanel } from "./components/TaskPanel";
 import { addDays, addMinutes, atMinute, minuteOfDay, parseDateOnly, startOfDay, startOfWeek, toDateOnly } from "./lib/dates";
-import { SettingsProvider, useSettings } from "./lib/settings";
-import { MOBILE_QUERY, useMediaQuery } from "./lib/useMediaQuery";
+import { AppShell, MOBILE_QUERY, useMediaQuery, useShell, type ShellValue } from "@paulbayfield/ui";
+import { SettingsProvider, usePrivacyAttribute, useSettings } from "./lib/settings";
 import { useUpcoming } from "./lib/reminders";
 import { useDesktopSync } from "./lib/desktop";
-import { canInstallUpdates, installStatus, useInstallUpdate, useUpdateCheck } from "./lib/updates";
+import { APP_VERSION, canInstallUpdates, installStatus, useInstallUpdate, useUpdateCheck } from "./lib/updates";
 import { openExternal } from "./lib/open";
 import { shiftEvent, WeekView } from "./components/WeekView";
-import { Sidebar } from "./components/Sidebar";
-import { MAX_DAYS, Toolbar, WindowControls } from "./components/Toolbar";
+import { CalendarSidebar } from "./components/Sidebar";
+import { CalendarActions, MAX_DAYS, PrivacyToggle, WindowControls } from "./components/Toolbar";
 import { EventPanel } from "./components/EventPanel";
 import { EventPopover } from "./components/EventPopover";
 import { SchedulePanel } from "./components/SchedulePanel";
 import { Shortcuts } from "./components/Shortcuts";
-import { SettingsDialog, type SettingsPage } from "./components/SettingsDialog";
+import { useSettingsPages } from "./components/SettingsPages";
 import { ContextMenu, type MenuTarget } from "./components/ContextMenu";
 import { appMenuFor } from "./lib/appMenu";
 import { isNetworkError } from "./lib/network";
@@ -48,7 +48,7 @@ import { ErrorStack, useErrors } from "./components/Errors";
 import { SelectionBar } from "./components/SelectionBar";
 import { RecurrenceDialog } from "./components/RecurrenceDialog";
 import { SearchDialog } from "./components/SearchDialog";
-import { usePrefsSync } from "./lib/prefs";
+import { Compose } from "./components/icons";
 
 /** How often to pick up changes made elsewhere, while the app is visible. */
 const REFRESH_MS = 60 * 1000;
@@ -102,6 +102,7 @@ type Status = "loading" | "signedOut" | "ready";
 function Root() {
   const { settings, t } = useSettings();
   useDesktopSync(settings.closeToTray, t);
+  usePrivacyAttribute(settings.privacy);
   const [status, setStatus] = useState<Status>("loading");
   const [error, setError] = useState<string | null>(null);
   const errors = useErrors();
@@ -212,28 +213,16 @@ const calendarLabel = (c: Calendar) => c.summaryOverride ?? c.summary;
 
 function CalendarApp({ onError, onSignOut }: CalendarAppProps) {
   const { t, f, settings, update } = useSettings();
-  // Shared with the other bayfield.dev apps (prefs.bayfield.dev).
-  usePrefsSync(
-    {
-      theme: settings.theme,
-      customThemes: settings.customThemes,
-      customTheme: settings.customTheme,
-      language: settings.language,
-      timeFormat: settings.timeFormat,
-      weekStartsOn: settings.weekStartsOn,
-    },
-    update,
-  );
+  /** The shell's state and actions, for the handlers below (set by ShellBridge, inside the shell). */
+  const shell = useRef<ShellValue | null>(null);
   const mobile = useMediaQuery(MOBILE_QUERY);
   const maxDays = mobile ? 7 : MAX_DAYS;
   const days = Math.min(maxDays, Math.max(1, mobile ? settings.mobileDays : settings.days));
   const setDays = (n: number) => update(mobile ? { mobileDays: n } : { days: n });
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const toggleSidebar = () => (mobile ? setDrawerOpen((o) => !o) : update({ sidebar: !settings.sidebar }));
   /** On phones, close the drawer after acting in it. */
   const fromDrawer = (fn: () => void) => () => {
     fn();
-    if (mobile) setDrawerOpen(false);
+    if (mobile && shell.current?.sidebarVisible) shell.current.toggleSidebar();
   };
   const alignStart = useCallback(
     (d: Date) => (days >= 7 ? startOfWeek(d, settings.weekStartsOn) : startOfDay(d)),
@@ -267,14 +256,12 @@ function CalendarApp({ onError, onSignOut }: CalendarAppProps) {
   const [view, setView] = useState<"calendar" | "tasks">("calendar");
   const [selectedTodo, setSelectedTodo] = useState<string | null>(null);
   const [slots, setSlots] = useState<Slot[]>([]);
-  const [settingsOpen, setSettingsOpen] = useState<SettingsPage | false>(false);
   const updates = useUpdateCheck();
   const installer = useInstallUpdate();
   const newRelease =
     updates.state.status === "available" && updates.state.release.version !== settings.skippedUpdate ? updates.state.release : null;
   const [toast, setToast] = useState<{ message: string; undo?: () => void } | null>(null);
   const loaded = useRef(new Set<string>());
-  const wide = useMediaQuery("(min-width: 1000px)");
 
   const rangeEnd = useMemo(() => addDays(rangeStart, days), [rangeStart, days]);
   const dayList = useMemo(() => Array.from({ length: days }, (_, i) => addDays(rangeStart, i)), [rangeStart, days]);
@@ -426,11 +413,9 @@ function CalendarApp({ onError, onSignOut }: CalendarAppProps) {
     return [...byKey.values()];
   }, [chunks]);
 
-  const [searchOpen, setSearchOpen] = useState(false);
   const [focus, setFocus] = useState<{ time: Date; seq: number }>();
   /** Jump to an event found by search and open it. */
   const openFromSearch = (ev: CalEvent) => {
-    setSearchOpen(false);
     setView("calendar");
     setRangeStart(alignStart(ev.start));
     putEvent(null, ev);
@@ -1042,32 +1027,16 @@ function CalendarApp({ onError, onSignOut }: CalendarAppProps) {
 
   const keyHandler = useRef<(e: KeyboardEvent) => void>(() => {});
   keyHandler.current = (e: KeyboardEvent) => {
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "b") {
-      e.preventDefault();
-      e.stopPropagation();
-      toggleSidebar();
-      return;
-    }
     const inField = e.target instanceof HTMLElement && !!e.target.closest("input, textarea, select, [contenteditable]");
     // Ctrl+C / X / V / D on events. Text fields and selected text keep their normal behaviour.
-    if (scopeAsk || searchOpen) return; // Those dialogs handle their own keys.
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
-      e.preventDefault();
-      setSearchOpen(true);
-      return;
-    }
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key === ",") {
-      e.preventDefault();
-      setSettingsOpen("preferences");
-      return;
-    }
+    // Dialogs (search, settings, a recurring event's question) handle their own keys.
+    const settingsOpen = !!document.querySelector(".dialog-backdrop");
+    if (scopeAsk || settingsOpen) return;
     // The board has its own few keys; the calendar's don't apply there. Its text fields handle Esc themselves.
     if (view === "tasks") {
       if (inField || e.ctrlKey || e.metaKey || e.altKey || settingsOpen || document.querySelector(".picker")) return;
       const key = e.key.toLowerCase();
       if (key === "escape" && selectedTodo) setSelectedTodo(null);
-      else if (key === "\\") toggleSidebar();
-      else if (key === "/") setSearchOpen(true);
       else if (key === "h") update({ privacy: !settings.privacy });
       else return;
       e.preventDefault();
@@ -1101,7 +1070,10 @@ function CalendarApp({ onError, onSignOut }: CalendarAppProps) {
     // Open pickers and menus close themselves on Esc; don't also clear the selection.
     if (e.key === "Escape" && document.querySelector(".picker, .context-menu")) return;
     if (e.target instanceof HTMLElement && e.target.closest("input, textarea, select, [contenteditable]")) {
-      if (e.key === "Escape") (e.target as HTMLElement).blur();
+      if (e.key === "Escape") {
+        (e.target as HTMLElement).blur();
+        e.preventDefault();
+      }
       return;
     }
     const key = e.key.toLowerCase();
@@ -1109,6 +1081,8 @@ function CalendarApp({ onError, onSignOut }: CalendarAppProps) {
       if (clip?.mode === "cut") setClip(null);
       else if (selectedKeys.size) select(null);
       else if (scheduling) setScheduling(false);
+      // Nothing of the calendar's: the shell's Esc (the drawer, a panel over the page).
+      else return;
     } else if (key === "t") goToday();
     else if (key === "j" || key === "n" || key === "arrowright") go(1);
     else if (key === "k" || key === "p" || key === "arrowleft") go(-1);
@@ -1117,10 +1091,7 @@ function CalendarApp({ onError, onSignOut }: CalendarAppProps) {
     else if (/^[1-9]$/.test(key)) setDays(Math.min(maxDays, Number(key)));
     else if (key === "0") setDays(Math.min(maxDays, 10));
     else if (key === "c") newEventNow();
-    else if (key === "\\") toggleSidebar();
-    else if (key === ".") togglePanel();
     else if (key === "h") update({ privacy: !settings.privacy });
-    else if (key === "/") setSearchOpen(true);
     else if (key === "delete" && selectedEvents.length) remove(selectedEvents);
     else return;
     e.preventDefault();
@@ -1153,29 +1124,48 @@ function CalendarApp({ onError, onSignOut }: CalendarAppProps) {
   const tasksView = view === "tasks";
   const selectedTask = tasksView && selectedTodo ? boardApi.board?.todos.find((x) => x.id === selectedTodo) : undefined;
   const inPopover = !tasksView && !!selectedEvent && !multi && !scheduling && settings.eventDetails === "popover";
-  // On the board, the panel only holds the selected task.
-  const panelVisible = tasksView
-    ? !!selectedTask
-    : (settings.panel && wide) || (!!selectedEvent && !multi && !inPopover) || scheduling;
+  // The panel shows on its own for what's open in it (an event, the scheduling links, a task);
+  // otherwise the shortcuts, as the user left it. On the board it only holds the selected task.
+  const panelFocus = tasksView ? !!selectedTask : (!!selectedEvent && !multi && !inPopover) || scheduling;
+  const hasPanel = !tasksView || !!selectedTask;
+  const dismissPanel = () => {
+    if (tasksView) setSelectedTodo(null);
+    else {
+      select(null);
+      setScheduling(false);
+    }
+  };
+  const settingsPages = useSettingsPages(orderedCalendars);
   const closeDetails = useCallback(() => {
     setDraft(null);
     setSelectedKey(null);
     setExtraKeys([]);
   }, []);
-  const togglePanel = () => {
-    if (panelVisible) {
-      select(null);
-      setScheduling(false);
-    }
-    update({ panel: !panelVisible });
-  };
 
   return (
-    <div className="app">
-      {mobile && drawerOpen && <div className="drawer-backdrop" onClick={() => setDrawerOpen(false)} />}
-      {(mobile ? drawerOpen : settings.sidebar) && (
-        <Sidebar
-          onClose={() => (mobile ? setDrawerOpen(false) : update({ sidebar: false }))}
+    <AppShell
+      user={{ id: account ?? "", name: account ?? "?", email: account ?? null }}
+      signOut={onSignOut}
+      version={APP_VERSION}
+      // Calendar checks for releases itself (the desktop app installs them).
+      updateCheck={false}
+      title={tasksView ? t("tasks") : f.rangeTitle(rangeStart, rangeEnd, mobile)}
+      loading={!tasksView && pending > 0}
+      actions={
+        tasksView ? (
+          <PrivacyToggle />
+        ) : (
+          <CalendarActions days={days} maxDays={maxDays} onDays={setDays} onToday={goToday} onPrev={() => go(-1)} onNext={() => go(1)} />
+        )
+      }
+      windowControls={isTauri ? <WindowControls /> : undefined}
+      sidebarTop={
+        <button className="icon-button" title={`${t("newEvent")} (C)`} onClick={fromDrawer(inCalendar(newEventNow))}>
+          <Compose />
+        </button>
+      }
+      sidebar={
+        <CalendarSidebar
           onReorder={(ids) => update({ calendarOrder: ids })}
           calendars={orderedCalendars}
           hidden={hidden}
@@ -1184,46 +1174,79 @@ function CalendarApp({ onError, onSignOut }: CalendarAppProps) {
           rangeEnd={rangeEnd}
           today={now}
           onPickDate={(d) => fromDrawer(inCalendar(() => setRangeStart(alignStart(d))))()}
-          onNewEvent={fromDrawer(inCalendar(newEventNow))}
-          onSearch={fromDrawer(() => setSearchOpen(true))}
           scheduling={scheduling && !tasksView}
           onSchedule={fromDrawer(toggleScheduling)}
           tasks={tasksView}
           onTasks={fromDrawer(toggleTasks)}
         />
-      )}
-      <main className="main">
-        {tasksView ? (
-          <TodoBoard
-            api={boardApi}
-            configured={!!serverBase(settings.serverUrl)}
-            now={now}
-            selectedId={selectedTask?.id ?? null}
-            onSelect={setSelectedTodo}
-            showSidebarToggle={mobile || !settings.sidebar}
-            onToggleSidebar={toggleSidebar}
-            showWindowControls={isTauri && !panelVisible}
-          />
-        ) : (
-        <Toolbar
-          title={f.rangeTitle(rangeStart, rangeEnd, mobile)}
-          showSidebarToggle={mobile || !settings.sidebar}
-          onToggleSidebar={toggleSidebar}
-          days={days}
-          maxDays={maxDays}
-          onDays={setDays}
-          loading={pending > 0}
-          account={account}
-          panelVisible={panelVisible}
-          onToday={goToday}
-          onPrev={() => go(-1)}
-          onNext={() => go(1)}
-          onTogglePanel={togglePanel}
-          onOpenSettings={() => setSettingsOpen("preferences")}
-          onSignOut={onSignOut}
+      }
+      panel={
+        hasPanel ? (
+          <aside className="panel">
+            {selectedTask && boardApi.board ? (
+              <TaskPanel
+                key={selectedTask.id}
+                todo={selectedTask}
+                board={boardApi.board}
+                api={boardApi}
+                onShowInCalendar={showTaskInCalendar}
+                onClose={() => setSelectedTodo(null)}
+              />
+            ) : scheduling ? (
+              <SchedulePanel
+                slots={slots}
+                calendars={orderedCalendars}
+                hidden={hidden}
+                onRemoveSlot={(i) => setSlots((s) => s.filter((_, j) => j !== i))}
+                onClearSlots={() => setSlots([])}
+                onClose={() => setScheduling(false)}
+                onError={onError}
+              />
+            ) : selectedEvent && !multi && !inPopover ? (
+              <EventPanel
+                key={`${selectedEvent.key}:${detailsRevision}`}
+                variant="panel"
+                onToggleVariant={() => update({ eventDetails: "popover" })}
+                ev={shownEvent!}
+                knownEvents={knownEvents}
+                isDraft={selectedEvent.key === "draft"}
+                calendars={orderedCalendars}
+                onCreate={saveDraft}
+                onUpdate={applyUpdate}
+                onMoveCalendar={changeCalendar}
+                onDelete={remove}
+                onDraftChange={setDraft}
+                onClose={() => select(null)}
+                onOpenTask={openTask}
+              />
+            ) : (
+              <Shortcuts onClose={() => update({ panel: false })} />
+            )}
+          </aside>
+        ) : undefined
+      }
+      panelFocus={panelFocus}
+      onPanelDismiss={dismissPanel}
+      panelDock="(min-width: 1000px)"
+      prefs={{
+        values: { weekStartsOn: settings.weekStartsOn, timeFormat: settings.timeFormat },
+        apply: ({ weekStartsOn, timeFormat }) =>
+          update({ ...(weekStartsOn !== undefined && { weekStartsOn }), ...(timeFormat !== undefined && { timeFormat }) }),
+      }}
+      searchDialog={(close) => (
+        <SearchDialog
+          calendars={orderedCalendars.filter((c) => !hidden.has(c.id))}
+          knownEvents={knownEvents.filter((e) => !hidden.has(e.calendar.id))}
+          onPick={(ev) => {
+            close();
+            openFromSearch(ev);
+          }}
+          onClose={close}
         />
-        )}
-        {newRelease && (
+      )}
+      settings={settingsPages}
+      subbar={
+        newRelease && (
           <div className="banner update-banner" role="status">
             <span>{installStatus(t, installer.state) ?? t("updateAvailable", { version: newRelease.version })}</span>
             <span className="banner-actions">
@@ -1244,14 +1267,19 @@ function CalendarApp({ onError, onSignOut }: CalendarAppProps) {
               </button>
             </span>
           </div>
-        )}
-        {offline && (
-          <div className="offline-pill" role="status">
-            <span className="offline-dot" />
-            {t("reconnecting")}
-          </div>
-        )}
-        {!tasksView && (
+        )
+      }
+      location={view}
+      contentClassName="calendar-content"
+    >
+      <ShellBridge shell={shell} />
+      {offline && (
+        <div className="offline-pill" role="status">
+          <span className="offline-dot" />
+          {t("reconnecting")}
+        </div>
+      )}
+      {!tasksView && (
         <WeekView
           days={dayList}
           events={visibleEvents}
@@ -1272,50 +1300,15 @@ function CalendarApp({ onError, onSignOut }: CalendarAppProps) {
           onHoverTime={(time) => (hoverTime.current = time)}
           cutKeys={new Set(clip?.mode === "cut" ? clip.evs.map((e) => e.key) : [])}
         />
-        )}
-      </main>
-      {panelVisible && (
-        <aside className="panel">
-          {selectedTask && boardApi.board ? (
-            <TaskPanel
-              key={selectedTask.id}
-              todo={selectedTask}
-              board={boardApi.board}
-              api={boardApi}
-              onShowInCalendar={showTaskInCalendar}
-              onClose={() => setSelectedTodo(null)}
-            />
-          ) : scheduling ? (
-            <SchedulePanel
-              slots={slots}
-              calendars={orderedCalendars}
-              hidden={hidden}
-              onRemoveSlot={(i) => setSlots((s) => s.filter((_, j) => j !== i))}
-              onClearSlots={() => setSlots([])}
-              onClose={() => setScheduling(false)}
-              onError={onError}
-            />
-          ) : selectedEvent && !multi && !inPopover ? (
-            <EventPanel
-              key={`${selectedEvent.key}:${detailsRevision}`}
-              variant="panel"
-              onToggleVariant={() => update({ eventDetails: "popover" })}
-              ev={shownEvent!}
-              knownEvents={knownEvents}
-              isDraft={selectedEvent.key === "draft"}
-              calendars={orderedCalendars}
-              onCreate={saveDraft}
-              onUpdate={applyUpdate}
-              onMoveCalendar={changeCalendar}
-              onDelete={remove}
-              onDraftChange={setDraft}
-              onClose={() => select(null)}
-              onOpenTask={openTask}
-            />
-          ) : (
-            <Shortcuts onClose={() => update({ panel: false })} />
-          )}
-        </aside>
+      )}
+      {tasksView && (
+        <TodoBoard
+          api={boardApi}
+          configured={!!serverBase(settings.serverUrl)}
+          now={now}
+          selectedId={selectedTask?.id ?? null}
+          onSelect={setSelectedTodo}
+        />
       )}
       {inPopover && selectedEvent && (
         <EventPopover eventKey={selectedEvent.key} onClose={closeDetails}>
@@ -1364,14 +1357,6 @@ function CalendarApp({ onError, onSignOut }: CalendarAppProps) {
           onClear={() => select(null)}
         />
       )}
-      {searchOpen && (
-        <SearchDialog
-          calendars={orderedCalendars.filter((c) => !hidden.has(c.id))}
-          knownEvents={knownEvents.filter((e) => !hidden.has(e.calendar.id))}
-          onPick={openFromSearch}
-          onClose={() => setSearchOpen(false)}
-        />
-      )}
       {scopeAsk && (
         <RecurrenceDialog
           kind={scopeAsk.kind}
@@ -1381,7 +1366,6 @@ function CalendarApp({ onError, onSignOut }: CalendarAppProps) {
           }}
         />
       )}
-      {settingsOpen && <SettingsDialog calendars={orderedCalendars} page={settingsOpen} onClose={() => setSettingsOpen(false)} />}
       {toast && (
         <div className="toast">
           <span>{toast.message}</span>
@@ -1392,6 +1376,12 @@ function CalendarApp({ onError, onSignOut }: CalendarAppProps) {
           )}
         </div>
       )}
-    </div>
+    </AppShell>
   );
+}
+
+/** Hands the shell's state and actions to CalendarApp's handlers. */
+function ShellBridge({ shell }: { shell: { current: ShellValue | null } }) {
+  shell.current = useShell();
+  return null;
 }

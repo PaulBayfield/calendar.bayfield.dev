@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { calendarName, type Calendar } from "../lib/google";
 import { addDays, addMonths, isSameDay, startOfWeek } from "../lib/dates";
 import { useSettings } from "../lib/settings";
-import { ChevronDown, ChevronUp, Compose, Grip, Kanban, LinkIcon, PanelLeft, Search } from "./icons";
+import { ChevronDown, ChevronUp, Grip, Kanban, LinkIcon } from "./icons";
 
 interface Props {
   calendars: Calendar[];
@@ -12,38 +12,23 @@ interface Props {
   rangeEnd: Date;
   today: Date;
   onPickDate: (d: Date) => void;
-  onNewEvent: () => void;
-  onSearch: () => void;
   scheduling: boolean;
   onSchedule: () => void;
   /** The tasks board is showing. */
   tasks: boolean;
   onTasks: () => void;
-  onClose: () => void;
   onReorder: (ids: string[]) => void;
 }
 
-export function Sidebar(props: Props) {
+/** The sidebar's contents (the shell draws its frame, top row and resizer). */
+export function CalendarSidebar(props: Props) {
   const { calendars, hidden, onToggle } = props;
-  const { t, settings } = useSettings();
+  const { t } = useSettings();
   const mine = calendars.filter((c) => c.primary || c.accessRole === "owner");
   const others = calendars.filter((c) => !mine.includes(c));
 
   return (
-    <aside className="sidebar" style={{ "--sidebar-w": `${settings.sidebarWidth}px` } as CSSProperties}>
-      <ResizeHandle />
-      <div className="sidebar-top" data-tauri-drag-region>
-        <button className="icon-button" title={`${t("toggleSidebar")} (Ctrl+B)`} onClick={props.onClose}>
-          <PanelLeft />
-        </button>
-        <div className="toolbar-spacer" data-tauri-drag-region />
-        <button className="icon-button" title={`${t("search")} (Ctrl+K)`} onClick={props.onSearch}>
-          <Search />
-        </button>
-        <button className="icon-button" title={`${t("newEvent")} (C)`} onClick={props.onNewEvent}>
-          <Compose />
-        </button>
-      </div>
+    <>
       <MiniMonth {...props} />
       <button className={`sidebar-row${props.scheduling ? " active" : ""}`} onClick={props.onSchedule}>
         <LinkIcon />
@@ -72,52 +57,7 @@ export function Sidebar(props: Props) {
           />
         )}
       </div>
-    </aside>
-  );
-}
-
-const SIDEBAR_MIN_W = 200;
-const SIDEBAR_MAX_W = 480;
-const SIDEBAR_DEFAULT_W = 248;
-
-/** Drag the sidebar's right edge to resize it; double-click to reset. */
-function ResizeHandle() {
-  const { update } = useSettings();
-  const drag = useRef<{ x: number; w: number; aside: HTMLElement } | null>(null);
-  const clamp = (w: number) => Math.round(Math.min(SIDEBAR_MAX_W, Math.max(SIDEBAR_MIN_W, w)));
-
-  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (e.button !== 0) return;
-    const aside = e.currentTarget.parentElement!;
-    drag.current = { x: e.clientX, w: aside.getBoundingClientRect().width, aside };
-    e.currentTarget.setPointerCapture(e.pointerId);
-    document.documentElement.classList.add("resizing-sidebar");
-    e.preventDefault();
-  };
-  // Resize live through the CSS variable; only save the width once the drag ends.
-  const onPointerMove = (e: React.PointerEvent) => {
-    const d = drag.current;
-    if (d) d.aside.style.setProperty("--sidebar-w", `${clamp(d.w + e.clientX - d.x)}px`);
-  };
-  const onPointerUp = (e: React.PointerEvent) => {
-    const d = drag.current;
-    if (!d) return;
-    drag.current = null;
-    document.documentElement.classList.remove("resizing-sidebar");
-    update({ sidebarWidth: clamp(d.w + e.clientX - d.x) });
-  };
-
-  return (
-    <div
-      className="sidebar-resize"
-      role="separator"
-      aria-orientation="vertical"
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={onPointerUp}
-      onPointerCancel={onPointerUp}
-      onDoubleClick={() => update({ sidebarWidth: SIDEBAR_DEFAULT_W })}
-    />
+    </>
   );
 }
 

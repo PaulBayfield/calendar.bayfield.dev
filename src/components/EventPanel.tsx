@@ -17,7 +17,7 @@ import {
 import { addDays, fromDateAndTime, toDateOnly, toTimeOnly } from "../lib/dates";
 import { openExternal } from "../lib/open";
 import { useSettings } from "../lib/settings";
-import type { StringKey } from "../lib/i18n";
+import type { AnyKey as StringKey } from "../lib/i18n";
 import { PanelHeader } from "./PanelHeader";
 import { DatePicker, formatDuration, TimePicker } from "./pickers";
 import { Autocomplete } from "./Autocomplete";

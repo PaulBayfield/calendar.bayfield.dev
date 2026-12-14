@@ -1,9 +1,10 @@
+import { ShortcutList, type AppShortcut } from "@paulbayfield/ui";
 import { useSettings } from "../lib/settings";
-import type { StringKey } from "../lib/i18n";
+import type { AnyKey as StringKey } from "../lib/i18n";
 import { PanelHeader } from "./PanelHeader";
 
+/** Calendar's own keys (the shell lists search, the sidebar, the panel, settings and Esc around them). */
 const SHORTCUTS: [keys: string[], label: StringKey][] = [
-  [["Ctrl", "K"], "scSearch"],
   [["T"], "scToday"],
   [["J", "K"], "scNav"],
   [["⇧", "Scroll"], "scScroll"],
@@ -14,29 +15,12 @@ const SHORTCUTS: [keys: string[], label: StringKey][] = [
   [["Ctrl", "Z", "Y"], "scUndo"],
   [["Ctrl", "X", "C", "V"], "scClipboard"],
   [["Ctrl", "D"], "scDuplicate"],
-  [["Ctrl", "B"], "scSidebar"],
-  [["."], "scPanel"],
   [["H"], "scPrivacy"],
-  [["Ctrl", ","], "settings"],
-  [["Esc"], "scClose"],
 ];
 
-export function ShortcutList() {
+export function useCalendarShortcuts(): AppShortcut[] {
   const { t } = useSettings();
-  return (
-    <div className="shortcut-list">
-      {SHORTCUTS.map(([keys, label]) => (
-        <div key={label} className="shortcut">
-          <span>{t(label)}</span>
-          <span className="keys">
-            {keys.map((k) => (
-              <kbd key={k}>{k}</kbd>
-            ))}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
+  return SHORTCUTS.map(([keys, label]) => ({ keys, label: t(label) }));
 }
 
 export function Shortcuts({ onClose }: { onClose: () => void }) {
@@ -45,7 +29,7 @@ export function Shortcuts({ onClose }: { onClose: () => void }) {
     <>
       <PanelHeader label={t("shortcuts")} onClose={onClose} />
       <div className="panel-body">
-        <ShortcutList />
+        <ShortcutList shortcuts={useCalendarShortcuts()} />
       </div>
     </>
   );

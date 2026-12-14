@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { createPortal } from "react-dom";
 import { addDays, addMonths, atMinute, isSameDay, parseDateOnly, startOfWeek, toDateOnly } from "../lib/dates";
 import { useSettings } from "../lib/settings";
-import { useMediaQuery } from "../lib/useMediaQuery";
+import { useMediaQuery } from "@paulbayfield/ui";
 import { ChevronLeft, ChevronRight } from "./icons";
 
 const GAP = 4;

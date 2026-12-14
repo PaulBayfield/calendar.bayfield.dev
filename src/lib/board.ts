@@ -8,7 +8,7 @@ import * as api from "./server";
 import type { Todo, TodoColumn, TodoPatch } from "./server";
 import { deleteEventById, eventTimes, saveEventById, type CalEvent, type Calendar, type EventInput } from "./google";
 import { addDays, addMinutes, fromDateAndTime, parseDateOnly, toDateOnly, toTimeOnly } from "./dates";
-import type { StringKey, Translate } from "./i18n";
+import type { AnyKey as StringKey, Translate } from "./i18n";
 
 export type { Todo, TodoColumn };
 export type { Priority } from "./server";

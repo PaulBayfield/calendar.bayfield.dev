@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { MOBILE_QUERY, useMediaQuery } from "../lib/useMediaQuery";
+import { MOBILE_QUERY, useMediaQuery } from "@paulbayfield/ui";
 
 const MARGIN = 8;
 

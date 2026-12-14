@@ -1,4 +1,5 @@
-import { addDays } from "./dates";
+import type { Translate as SharedTranslate, UiStringKey } from "@paulbayfield/ui";
+import type { useSettings } from "./settings";
 
 const en = {
   today: "Today",
@@ -9,8 +10,6 @@ const en = {
   event: "Event",
   newEvent: "New event",
   untitled: "(No title)",
-  create: "Create",
-  delete: "Delete",
   undo: "Undo",
   undone: "Change undone · Ctrl+Shift+Z to redo",
   redone: "Change redone",
@@ -37,7 +36,6 @@ const en = {
   scDuplicate: "Duplicate event",
   eventDeleted: "Event deleted",
   eventGone: "This event was deleted on another device",
-  cancel: "Cancel",
   dismiss: "Dismiss",
   connectionError: "Couldn't reach Google Calendar. Check your connection.",
   reconnecting: "Offline · reconnecting…",
@@ -57,7 +55,6 @@ const en = {
   scopeThis: "This event",
   scopeFollowing: "This and following events",
   scopeAll: "All events",
-  save: "Save",
   participants: "Participants",
   addParticipant: "Add guests by email",
   location: "Location",
@@ -69,20 +66,14 @@ const en = {
   visPrivate: "Private",
   calendarColor: "Calendar color",
   going: "Going?",
-  yes: "Yes",
-  no: "No",
   maybe: "Maybe",
   readOnly: "You can't edit this event",
-  shortcuts: "Shortcuts",
   scToday: "Go to today",
   scNav: "Previous / next",
   scDays: "Number of days",
   scWeek: "Week view",
-  scSidebar: "Toggle sidebar",
-  scPanel: "Toggle side panel",
   scNew: "New event",
   scScroll: "Move by days",
-  scClose: "Close / cancel",
   schedule: "Schedule",
   scheduleHint: "Drag on the calendar to add the slots you're available for, then share the link.",
   meetingTitle: "Meeting title",
@@ -96,20 +87,9 @@ const en = {
   yourLinks: "Your links",
   bookedBy: "Booked by {name}",
   noBookings: "No bookings yet",
-  copy: "Copy",
   serverNotConfigured: "Set the scheduling server URL in Settings.",
   serverNotConnected: "Connect Google to the scheduling server in Settings.",
-  settings: "Settings",
-  appearance: "Appearance",
-  themeSystem: "System",
-  themeLight: "Light",
-  themeDark: "Dark",
-  themeRosepine: "Rosé Pine",
-  themeRosepineDawn: "Rosé Pine Dawn",
-  manageThemes: "Create and edit themes",
-  manageThemesHint: "Your own themes are made on prefs.bayfield.dev and show up in every app.",
   language: "Language",
-  automatic: "Automatic",
   weekStart: "Week starts on",
   monday: "Monday",
   sunday: "Sunday",
@@ -125,14 +105,7 @@ const en = {
   desktop: "Desktop",
   launchAtStartup: "Launch at startup, minimized to the tray",
   closeToTray: "Keep running in the tray when the window is closed",
-  prefsTitle: "Shared with my other apps",
   prefsLabel: "Theme, language, week start and time format",
-  prefsHint: "Follow what you choose in any bayfield.dev app, here and on your other devices.",
-  prefsConnected: "Synced with prefs.bayfield.dev as {email}.",
-  prefsApprove: "Approve it in the browser that just opened, then come back here.",
-  prefsOffline: "prefs.bayfield.dev can't be reached right now: changes will be sent later.",
-  prefsConnect: "Connect",
-  prefsDisconnect: "Disconnect",
   trayOpen: "Open Calendar",
   trayQuit: "Quit",
   trayUpcoming: "Upcoming",
@@ -163,14 +136,10 @@ const en = {
   connectedAs: "Connected as {email}",
   notConnected: "Not connected",
   checking: "Checking…",
-  signOut: "Sign out",
   myCalendars: "My calendars",
-  search: "Search",
   searchPlaceholder: "Search events, places, people…",
   upcoming: "Upcoming",
   past: "Past",
-  noResults: "No results",
-  scSearch: "Search",
   reorder: "Drag to reorder (Alt+↑/↓)",
   otherCalendars: "Other calendars",
   continueGoogle: "Continue with Google",
@@ -178,8 +147,6 @@ const en = {
   waitingGoogle: "Waiting for Google…",
   previous: "Previous",
   next: "Next",
-  toggleSidebar: "Toggle sidebar",
-  togglePanel: "Toggle side panel",
   privacyOn: "Privacy mode: blur event details",
   privacyOff: "Show event details",
   scPrivacy: "Privacy mode",
@@ -190,34 +157,24 @@ const en = {
   sidePanel: "Side panel",
   minimize: "Minimize",
   maximize: "Maximize",
-  preferences: "Preferences",
   preferencesHint: "Settings for this app, saved on this device.",
   events: "Events",
   notificationsDesktop: "Notifications & desktop",
   serverShort: "Server",
   serverHint: "Hosts the booking links you share from Schedule.",
   googleAccount: "Google account",
-  about: "About",
   appName: "Calendar",
   aboutDesktop: "Desktop app for Google Calendar.",
   aboutWeb: "Web app for Google Calendar.",
   versionLabel: "Version {version}",
-  updates: "Updates",
-  checkingUpdates: "Checking for updates…",
-  upToDate: "You're on the latest version.",
-  updateCheckFailed: "Couldn't check for updates.",
-  checkForUpdates: "Check for updates",
   updateAvailable: "Calendar {version} is available.",
-  whatsNew: "What's new",
   later: "Later",
   releaseNotes: "All versions",
-  download: "Download",
   installUpdate: "Install and restart",
   downloadingUpdate: "Downloading the update… {percent}",
   installingUpdate: "Installing the update…",
   updateInstallFailed: "Couldn't install the update. You can download the installer instead.",
   openInBrowser: "Open in browser",
-  close: "Close",
   weather: "Weather",
   showWeather: "Show weather next to each day",
   weatherHint: "Daily forecast from the scheduling server.",
@@ -297,8 +254,6 @@ const fr: Strings = {
   event: "Événement",
   newEvent: "Nouvel événement",
   untitled: "(Sans titre)",
-  create: "Créer",
-  delete: "Supprimer",
   undo: "Annuler",
   undone: "Modification annulée · Ctrl+Maj+Z pour rétablir",
   redone: "Modification rétablie",
@@ -325,7 +280,6 @@ const fr: Strings = {
   scDuplicate: "Dupliquer l'événement",
   eventDeleted: "Événement supprimé",
   eventGone: "Cet événement a été supprimé sur un autre appareil",
-  cancel: "Annuler",
   dismiss: "Fermer",
   connectionError: "Impossible de joindre Google Agenda. Vérifiez votre connexion.",
   reconnecting: "Hors ligne · reconnexion…",
@@ -345,7 +299,6 @@ const fr: Strings = {
   scopeThis: "Cet événement",
   scopeFollowing: "Cet événement et les suivants",
   scopeAll: "Tous les événements",
-  save: "Enregistrer",
   participants: "Participant·e·s",
   addParticipant: "Ajouter des invité·e·s par e-mail",
   location: "Lieu",
@@ -357,20 +310,14 @@ const fr: Strings = {
   visPrivate: "Privé",
   calendarColor: "Couleur de l'agenda",
   going: "Participer ?",
-  yes: "Oui",
-  no: "Non",
   maybe: "Peut-être",
   readOnly: "Vous ne pouvez pas modifier cet événement",
-  shortcuts: "Raccourcis",
   scToday: "Aller à aujourd'hui",
   scNav: "Précédent / suivant",
   scDays: "Nombre de jours",
   scWeek: "Vue semaine",
-  scSidebar: "Afficher/masquer la barre latérale",
-  scPanel: "Afficher/masquer le panneau",
   scNew: "Nouvel événement",
   scScroll: "Se déplacer de jour en jour",
-  scClose: "Fermer / annuler",
   schedule: "Planifier",
   scheduleHint: "Faites glisser sur le calendrier pour ajouter vos créneaux disponibles, puis partagez le lien.",
   meetingTitle: "Titre de la réunion",
@@ -384,20 +331,9 @@ const fr: Strings = {
   yourLinks: "Vos liens",
   bookedBy: "Réservé par {name}",
   noBookings: "Aucune réservation",
-  copy: "Copier",
   serverNotConfigured: "Configurez l'URL du serveur de planification dans les paramètres.",
   serverNotConnected: "Connectez Google au serveur de planification dans les paramètres.",
-  settings: "Paramètres",
-  appearance: "Apparence",
-  themeSystem: "Système",
-  themeLight: "Clair",
-  themeDark: "Sombre",
-  themeRosepine: "Rosé Pine",
-  themeRosepineDawn: "Rosé Pine Dawn",
-  manageThemes: "Créer et modifier des thèmes",
-  manageThemesHint: "Vos propres thèmes se créent sur prefs.bayfield.dev et apparaissent dans toutes les applications.",
   language: "Langue",
-  automatic: "Automatique",
   weekStart: "La semaine commence le",
   monday: "Lundi",
   sunday: "Dimanche",
@@ -413,14 +349,7 @@ const fr: Strings = {
   desktop: "Bureau",
   launchAtStartup: "Lancer au démarrage, réduit dans la barre d'état",
   closeToTray: "Rester dans la barre d'état à la fermeture de la fenêtre",
-  prefsTitle: "Partagé avec mes autres applications",
   prefsLabel: "Thème, langue, début de semaine et format horaire",
-  prefsHint: "Suivre ce que vous choisissez dans n'importe quelle application bayfield.dev, ici et sur vos autres appareils.",
-  prefsConnected: "Synchronisé avec prefs.bayfield.dev en tant que {email}.",
-  prefsApprove: "Validez dans le navigateur qui vient de s'ouvrir, puis revenez ici.",
-  prefsOffline: "prefs.bayfield.dev est injoignable pour l'instant : les changements seront envoyés plus tard.",
-  prefsConnect: "Connecter",
-  prefsDisconnect: "Déconnecter",
   trayOpen: "Ouvrir Calendar",
   trayQuit: "Quitter",
   trayUpcoming: "À venir",
@@ -451,14 +380,10 @@ const fr: Strings = {
   connectedAs: "Connecté en tant que {email}",
   notConnected: "Non connecté",
   checking: "Vérification…",
-  signOut: "Se déconnecter",
   myCalendars: "Mes agendas",
-  search: "Rechercher",
   searchPlaceholder: "Rechercher un événement, un lieu, une personne…",
   upcoming: "À venir",
   past: "Passés",
-  noResults: "Aucun résultat",
-  scSearch: "Rechercher",
   reorder: "Glisser pour réordonner (Alt+↑/↓)",
   otherCalendars: "Autres agendas",
   continueGoogle: "Continuer avec Google",
@@ -466,8 +391,6 @@ const fr: Strings = {
   waitingGoogle: "En attente de Google…",
   previous: "Précédent",
   next: "Suivant",
-  toggleSidebar: "Afficher/masquer la barre latérale",
-  togglePanel: "Afficher/masquer le panneau",
   privacyOn: "Mode discret : flouter les détails",
   privacyOff: "Afficher les détails",
   scPrivacy: "Mode discret",
@@ -478,34 +401,24 @@ const fr: Strings = {
   sidePanel: "Panneau latéral",
   minimize: "Réduire",
   maximize: "Agrandir",
-  preferences: "Préférences",
   preferencesHint: "Les réglages de l'app, gardés sur cet appareil.",
   events: "Événements",
   notificationsDesktop: "Notifications et bureau",
   serverShort: "Serveur",
   serverHint: "Héberge les liens de réservation partagés depuis Planifier.",
   googleAccount: "Compte Google",
-  about: "À propos",
   appName: "Calendar",
   aboutDesktop: "Application de bureau pour Google Agenda.",
   aboutWeb: "Application web pour Google Agenda.",
   versionLabel: "Version {version}",
-  updates: "Mises à jour",
-  checkingUpdates: "Recherche de mises à jour…",
-  upToDate: "Vous avez la dernière version.",
-  updateCheckFailed: "Impossible de vérifier les mises à jour.",
-  checkForUpdates: "Rechercher des mises à jour",
   updateAvailable: "Calendar {version} est disponible.",
-  whatsNew: "Nouveautés",
   later: "Plus tard",
   releaseNotes: "Toutes les versions",
-  download: "Télécharger",
   installUpdate: "Installer et redémarrer",
   downloadingUpdate: "Téléchargement de la mise à jour… {percent}",
   installingUpdate: "Installation de la mise à jour…",
   updateInstallFailed: "Impossible d'installer la mise à jour. Vous pouvez télécharger l'installateur à la place.",
   openInBrowser: "Ouvrir dans le navigateur",
-  close: "Fermer",
   weather: "Météo",
   showWeather: "Afficher la météo à côté de chaque jour",
   weatherHint: "Prévisions quotidiennes depuis le serveur de planification.",
@@ -573,56 +486,13 @@ const fr: Strings = {
   hide: "Masquer",
 };
 
-export type Lang = "en" | "fr";
-export type Translate = (key: StringKey, vars?: Record<string, string | number>) => string;
+export type { Lang } from "@paulbayfield/ui";
+/** A string of Calendar's or a shared one. */
+export type AnyKey = StringKey | UiStringKey;
+export type Translate = SharedTranslate<AnyKey>;
+export type Formats = ReturnType<typeof useSettings>["f"];
 
-export function resolveLang(setting: "auto" | Lang): Lang {
-  if (setting !== "auto") return setting;
-  return navigator.language.toLowerCase().startsWith("fr") ? "fr" : "en";
-}
-
-export function makeT(lang: Lang): Translate {
-  const strings = lang === "fr" ? fr : en;
-  return (key, vars) =>
-    strings[key].replace(/\{(\w+)\}/g, (_, name: string) => String(vars?.[name] ?? `{${name}}`));
-}
-
-export type Formats = ReturnType<typeof makeFormats>;
-
-export function makeFormats(lang: Lang, timeFormat: "auto" | "24h" | "12h") {
-  const locale = lang === "fr" ? "fr-FR" : navigator.language.toLowerCase().startsWith("en") ? navigator.language : "en-GB";
-  const hour12 =
-    timeFormat === "auto"
-      ? (new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hour12 ?? false)
-      : timeFormat === "12h";
-  const time = new Intl.DateTimeFormat(locale, { hour: hour12 ? "numeric" : "2-digit", minute: "2-digit", hour12 });
-  const hour = hour12 ? new Intl.DateTimeFormat(locale, { hour: "numeric", hour12 }) : time;
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: "short" });
-  const monthShort = new Intl.DateTimeFormat(locale, { month: "short" });
-  const monthYear = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" });
-  const monthShortYear = new Intl.DateTimeFormat(locale, { month: "short", year: "numeric" });
-  const fullDate = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" });
-  const shortDate = new Intl.DateTimeFormat(locale, { weekday: "short", day: "numeric", month: "short" });
-
-  return {
-    locale,
-    hour12,
-    time: (d: Date) => time.format(d),
-    hourLabel: (h: number) => hour.format(new Date(2000, 0, 1, h)),
-    weekday: (d: Date) => weekday.format(d),
-    /** Two-letter weekday for the mini calendar ("lu", "Mo"). */
-    weekdayMini: (d: Date) => weekday.format(d).replace(".", "").slice(0, 2),
-    monthYear: (d: Date) => monthYear.format(d),
-    fullDate: (d: Date) => fullDate.format(d),
-    shortDate: (d: Date) => shortDate.format(d),
-    rangeTitle(start: Date, end: Date, short = false): string {
-      const last = addDays(end, -1);
-      if (start.getMonth() === last.getMonth()) return (short ? monthShortYear : monthYear).format(start);
-      const year = start.getFullYear() === last.getFullYear() ? "" : ` ${start.getFullYear()}`;
-      return `${monthShort.format(start)}${year} – ${monthShort.format(last)} ${last.getFullYear()}`;
-    },
-  };
-}
+export const strings = { en, fr };
 
 export function utcOffsetLabel(d = new Date()): string {
   const offset = -d.getTimezoneOffset();

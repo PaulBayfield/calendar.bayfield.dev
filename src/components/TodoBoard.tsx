@@ -3,8 +3,8 @@ import { byPosition, dueAt, isDone, isOverdue, isStale, positionBetween, PRIORIT
 import { addDays, isSameDay } from "../lib/dates";
 import { useSettings } from "../lib/settings";
 import { Dropdown } from "./pickers";
-import { PrivacyToggle, WindowControls } from "./Toolbar";
-import { AlignLeft, CalendarIcon, Flag, More, PanelLeft, Plus } from "./icons";
+import { ToolbarExtras } from "@paulbayfield/ui";
+import { AlignLeft, CalendarIcon, Flag, More, Plus } from "./icons";
 
 interface Props {
   api: BoardApi;
@@ -13,9 +13,6 @@ interface Props {
   now: Date;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
-  showSidebarToggle: boolean;
-  onToggleSidebar: () => void;
-  showWindowControls: boolean;
 }
 
 /** Where a dragged card would land. */
@@ -150,24 +147,13 @@ export function TodoBoard(p: Props) {
 
   return (
     <>
-      <header className="toolbar" data-tauri-drag-region>
-        {p.showSidebarToggle && (
-          <button className="icon-button" title={`${t("toggleSidebar")} (Ctrl+B)`} onClick={p.onToggleSidebar}>
-            <PanelLeft />
-          </button>
-        )}
-        <h1 className="toolbar-title" data-tauri-drag-region>
-          {t("tasks")}
-        </h1>
-        <div className="toolbar-spacer" data-tauri-drag-region />
-        {board && (
+      {board && (
+        <ToolbarExtras>
           <button className="text-button" onClick={() => setAddingColumn(true)}>
             <Plus size={14} /> {t("newColumn")}
           </button>
-        )}
-        <PrivacyToggle />
-        {p.showWindowControls && <WindowControls />}
-      </header>
+        </ToolbarExtras>
+      )}
       {!p.configured ? (
         <div className="board-empty">
           <p className="muted">{t("serverNotConfigured")}</p>

@@ -1,43 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { isTauri } from "../lib/auth";
 import { useSettings } from "../lib/settings";
-import { ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, PanelLeft, PanelRight, WinMaximize, WinMinimize, X } from "./icons";
-
-interface Props {
-  title: string;
-  loading: boolean;
-  account?: string;
-  panelVisible: boolean;
-  onToday: () => void;
-  onPrev: () => void;
-  onNext: () => void;
-  onTogglePanel: () => void;
-  showSidebarToggle: boolean;
-  onToggleSidebar: () => void;
-  days: number;
-  maxDays: number;
-  onDays: (n: number) => void;
-  onOpenSettings: () => void;
-  onSignOut: () => void;
-}
+import { ChevronDown, ChevronLeft, ChevronRight, Eye, EyeOff, WinMaximize, WinMinimize, X } from "./icons";
 
 export const MAX_DAYS = 14;
 
-export function Toolbar(p: Props) {
+/** The calendar's part of the shell's toolbar: the day count, today and the arrows, privacy. */
+export function CalendarActions(p: { days: number; maxDays: number; onDays: (n: number) => void; onToday: () => void; onPrev: () => void; onNext: () => void }) {
   const { t } = useSettings();
-
   return (
-    <header className="toolbar" data-tauri-drag-region>
-      {p.showSidebarToggle && (
-        <button className="icon-button" title={`${t("toggleSidebar")} (Ctrl+B)`} onClick={p.onToggleSidebar}>
-          <PanelLeft />
-        </button>
-      )}
-      <h1 className="toolbar-title" data-tauri-drag-region>
-        {p.title}
-      </h1>
-      {p.loading && <span className="spinner" aria-label="Loading" />}
-      <div className="toolbar-spacer" data-tauri-drag-region />
+    <>
       <DaysMenu days={p.days} max={p.maxDays} onDays={p.onDays} />
       <button className="text-button" onClick={p.onToday} title={`${t("today")} (T)`}>
         {t("today")}
@@ -51,17 +22,7 @@ export function Toolbar(p: Props) {
         </button>
       </div>
       <PrivacyToggle />
-      <AccountMenu account={p.account} onOpenSettings={p.onOpenSettings} onSignOut={p.onSignOut} />
-      <button
-        className={`icon-button panel-toggle${p.panelVisible ? " active" : ""}`}
-        title={`${t("togglePanel")} (.)`}
-        aria-pressed={p.panelVisible}
-        onClick={p.onTogglePanel}
-      >
-        <PanelRight />
-      </button>
-      {isTauri && !p.panelVisible && <WindowControls />}
-    </header>
+    </>
   );
 }
 
@@ -118,35 +79,6 @@ function DaysMenu({ days, max, onDays }: { days: number; max: number; onDays: (n
               <kbd>{n === 7 ? "W" : n === 1 ? "D" : n <= 9 ? n : n === 10 ? "0" : ""}</kbd>
             </button>
           ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function AccountMenu(p: { account?: string; onOpenSettings: () => void; onSignOut: () => void }) {
-  const { t } = useSettings();
-  const [open, setOpen] = useState(false);
-  const ref = useDismiss(open, () => setOpen(false));
-  const initial = (p.account ?? "?").charAt(0).toUpperCase();
-
-  return (
-    <div className="menu-anchor" ref={ref}>
-      <button className="avatar" title={p.account} onClick={() => setOpen(!open)}>
-        {initial}
-      </button>
-      {open && (
-        <div className="menu" role="menu">
-          <div className="menu-label">{p.account}</div>
-          <button
-            onClick={() => {
-              setOpen(false);
-              p.onOpenSettings();
-            }}
-          >
-            {t("settings")} <kbd>Ctrl</kbd> <kbd>,</kbd>
-          </button>
-          <button onClick={p.onSignOut}>{t("signOut")}</button>
         </div>
       )}
     </div>

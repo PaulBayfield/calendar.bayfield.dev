@@ -5,7 +5,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { addDays, isSameDay, parseDateOnly, toDateOnly } from "../lib/dates";
-import type { StringKey } from "../lib/i18n";
+import type { AnyKey as StringKey } from "../lib/i18n";
 import { useSettings } from "../lib/settings";
 import { weatherKind, type Weather, type WeatherDay, type WeatherKind } from "../lib/weather";
 import { Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Sun } from "./icons";

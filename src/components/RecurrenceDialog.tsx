@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { RecurrenceScope } from "../lib/google";
-import type { StringKey } from "../lib/i18n";
+import type { AnyKey as StringKey } from "../lib/i18n";
 import { useSettings } from "../lib/settings";
 
 const OPTIONS: { scope: RecurrenceScope; label: StringKey }[] = [
