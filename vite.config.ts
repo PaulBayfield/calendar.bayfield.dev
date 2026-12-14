@@ -18,6 +18,8 @@ const bookingRoute: Plugin = {
 // https://vite.dev/config/
 export default defineConfig(() => ({
   plugins: [react(), bookingRoute],
+  // One React, also while @paulbayfield/ui is linked from a local folder.
+  resolve: { dedupe: ["react", "react-dom"] },
 
   build: {
     rollupOptions: {

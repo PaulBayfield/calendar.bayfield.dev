@@ -3,6 +3,8 @@
 #   docker run -p 8787:8787 -v calendar-data:/data --env-file server/.env calendar
 
 FROM node:26-alpine AS web
+# @paulbayfield/ui is installed from its GitHub tag.
+RUN apk add --no-cache git
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
